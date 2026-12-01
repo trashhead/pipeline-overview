@@ -18,6 +18,7 @@ import {
 import { findPendingApprovalId } from "../utils/findPendingApproval";
 import { loadRelevantRuns } from "../utils/loadRelevantRuns";
 import { mapWithLimit } from "../utils/mapWithLimit";
+import { buildStageLogUrl } from "../utils/stageLog";
 import type {
   DashboardApi,
   Pipeline,
@@ -77,14 +78,17 @@ function overallStateFromBuild(build: Build): StageState {
 function stagesFromTimeline(
   timelineRecords: TimelineRecord[],
   buildIsFinished: boolean,
+  runWebUrl: string,
 ): StageRun[] {
   const stageRecords = timelineRecords.filter((record) => record.type === "Stage");
   stageRecords.sort((first, second) => first.order - second.order);
-  const approvalCandidates = timelineRecords.map((record) => ({
+  const timelineCandidates = timelineRecords.map((record) => ({
     id: record.id,
     parentId: record.parentId,
     type: record.type,
+    order: record.order,
     isInProgress: record.state === TimelineRecordState.InProgress,
+    hasFailed: record.result === TaskResult.Failed,
   }));
   return stageRecords.map((record) => {
     const recordState = stageStateFromRecord(record);
@@ -94,7 +98,8 @@ function stagesFromTimeline(
     return {
       name: record.name,
       state,
-      pendingApprovalId: findPendingApprovalId(approvalCandidates, record.id),
+      logUrl: buildStageLogUrl(runWebUrl, timelineCandidates, record.id),
+      pendingApprovalId: findPendingApprovalId(timelineCandidates, record.id),
       startTime: record.startTime?.toISOString(),
       finishTime: record.finishTime?.toISOString(),
     };
@@ -171,6 +176,8 @@ export class AzureDevOpsApi implements DashboardApi {
     timelineRecords: TimelineRecord[],
     baseUrl: string,
   ): PipelineRun {
+    const runWebUrl = `${baseUrl}/_build/results?buildId=${build.id}`;
+    const buildIsFinished = build.status === BuildStatus.Completed;
     return {
       id: build.id,
       buildNumber: build.buildNumber,
@@ -182,8 +189,8 @@ export class AzureDevOpsApi implements DashboardApi {
       finishTime: build.finishTime?.toISOString(),
       agentPool: build.queue?.pool?.name,
       overallState: overallStateFromBuild(build),
-      stages: stagesFromTimeline(timelineRecords, build.status === BuildStatus.Completed),
-      webUrl: `${baseUrl}/_build/results?buildId=${build.id}`,
+      stages: stagesFromTimeline(timelineRecords, buildIsFinished, runWebUrl),
+      webUrl: runWebUrl,
     };
   }
 }

@@ -34,15 +34,20 @@ function RunEntry({ run }: { run: PipelineRun }) {
         <span className="run-date">{formatRelativeDate(run.queueTime)}</span>
       </div>
       <div className="run-stages">
-        {run.stages.map((stage) => (
-          <StatusPill
-            key={stage.name}
-            label={stage.name}
-            state={stage.state}
-            awaitingApproval={stage.pendingApprovalId !== undefined}
-            approvalUrl={run.webUrl}
-          />
-        ))}
+        {run.stages.map((stage) => {
+          const awaitingApproval = stage.pendingApprovalId !== undefined;
+          // The approve button is on the summary page of the run, not in the log.
+          const url = awaitingApproval ? run.webUrl : stage.logUrl;
+          return (
+            <StatusPill
+              key={stage.name}
+              label={stage.name}
+              state={stage.state}
+              url={url}
+              awaitingApproval={awaitingApproval}
+            />
+          );
+        })}
       </div>
     </div>
   );

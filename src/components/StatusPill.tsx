@@ -13,13 +13,13 @@ const STATE_ICONS: Record<StageState, string> = {
 interface StatusPillProps {
   label: string;
   state: StageState;
+  /** Where the pill leads. Approving itself also happens in Azure DevOps. */
+  url: string;
   /** The stage is waiting for an approval. Shown in blue with a clock. */
   awaitingApproval?: boolean;
-  /** Where to go to approve. Approving itself happens in Azure DevOps. */
-  approvalUrl?: string;
 }
 
-export function StatusPill({ label, state, awaitingApproval, approvalUrl }: StatusPillProps) {
+export function StatusPill({ label, state, url, awaitingApproval }: StatusPillProps) {
   const icon = awaitingApproval ? "◔" : STATE_ICONS[state];
   const stateClass = awaitingApproval ? "awaiting-approval" : `status-${state}`;
   const isRunning = state === "running" && !awaitingApproval;
@@ -28,26 +28,16 @@ export function StatusPill({ label, state, awaitingApproval, approvalUrl }: Stat
   ) : (
     <span className="status-icon">{icon}</span>
   );
-  const content = (
-    <>
+  const title = awaitingApproval
+    ? "Waiting for approval - open the run in Azure DevOps to approve"
+    : "Open the stage log in Azure DevOps";
+
+  return (
+    <a className={`status-pill ${stateClass}`} href={url} target="_top" title={title}>
       {iconElement}
       {label}
-    </>
+    </a>
   );
-
-  if (awaitingApproval && approvalUrl) {
-    return (
-      <a
-        className={`status-pill ${stateClass} clickable`}
-        href={approvalUrl}
-        target="_top"
-        title="Waiting for approval - open the run in Azure DevOps to approve"
-      >
-        {content}
-      </a>
-    );
-  }
-  return <span className={`status-pill ${stateClass}`}>{content}</span>;
 }
 
 export { STATE_ICONS };

@@ -15,7 +15,7 @@ function buildStage(
 ): StageRun {
   const startTime = isoDaysAgo(daysAgo);
   const finishTime = isoDaysAgo(daysAgo, 3 * MINUTE);
-  return { name, state, startTime, finishTime, pendingApprovalId };
+  return { name, state, startTime, finishTime, logUrl: "#", pendingApprovalId };
 }
 
 function buildRun(

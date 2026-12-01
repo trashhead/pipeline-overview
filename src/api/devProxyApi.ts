@@ -8,6 +8,7 @@ import type {
 import { findPendingApprovalId } from "../utils/findPendingApproval";
 import { loadRelevantRuns } from "../utils/loadRelevantRuns";
 import { mapWithLimit } from "../utils/mapWithLimit";
+import { buildStageLogUrl } from "../utils/stageLog";
 
 /**
  * Live data for local development. Talks to the Vite dev server at /ado, which forwards the
@@ -102,14 +103,17 @@ function overallStateFromBuild(build: RestBuild): StageState {
 function stagesFromTimeline(
   records: RestTimelineRecord[],
   buildIsFinished: boolean,
+  runWebUrl: string,
 ): StageRun[] {
   const stageRecords = records.filter((record) => record.type === "Stage");
   stageRecords.sort((first, second) => first.order - second.order);
-  const approvalCandidates = records.map((record) => ({
+  const timelineCandidates = records.map((record) => ({
     id: record.id,
     parentId: record.parentId,
     type: record.type,
+    order: record.order,
     isInProgress: record.state === "inProgress",
+    hasFailed: record.result === "failed",
   }));
   return stageRecords.map((record) => {
     const recordState = stageStateFromRecord(record);
@@ -119,7 +123,8 @@ function stagesFromTimeline(
     return {
       name: record.name,
       state,
-      pendingApprovalId: findPendingApprovalId(approvalCandidates, record.id),
+      logUrl: buildStageLogUrl(runWebUrl, timelineCandidates, record.id),
+      pendingApprovalId: findPendingApprovalId(timelineCandidates, record.id),
       startTime: record.startTime,
       finishTime: record.finishTime,
     };
@@ -173,6 +178,8 @@ export class DevProxyApi implements DashboardApi {
   }
 
   private toPipelineRun(build: RestBuild, records: RestTimelineRecord[]): PipelineRun {
+    const runWebUrl = `${this.browserBaseUrl}/_build/results?buildId=${build.id}`;
+    const buildIsFinished = build.status === "completed";
     return {
       id: build.id,
       buildNumber: build.buildNumber,
@@ -184,8 +191,8 @@ export class DevProxyApi implements DashboardApi {
       finishTime: build.finishTime,
       agentPool: build.queue?.pool?.name,
       overallState: overallStateFromBuild(build),
-      stages: stagesFromTimeline(records, build.status === "completed"),
-      webUrl: `${this.browserBaseUrl}/_build/results?buildId=${build.id}`,
+      stages: stagesFromTimeline(records, buildIsFinished, runWebUrl),
+      webUrl: runWebUrl,
     };
   }
 

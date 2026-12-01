@@ -12,6 +12,8 @@ export interface StageRun {
   state: StageState;
   startTime?: string;
   finishTime?: string;
+  /** Opens the log of the stage in Azure DevOps. */
+  logUrl: string;
   /** Set when the stage is waiting for someone to approve it. */
   pendingApprovalId?: string;
 }
